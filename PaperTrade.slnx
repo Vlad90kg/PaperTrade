@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PaperTrade.Api/PaperTrade.Api.csproj" />
+    <Project Path="src/PaperTrade.Core/PaperTrade.Core.csproj" />
+    <Project Path="src/PaperTrade.Infrastructure/PaperTrade.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PaperTrade.Tests/PaperTrade.Tests.csproj" />
+  </Folder>
+</Solution>
