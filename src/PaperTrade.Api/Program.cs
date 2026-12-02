@@ -1,23 +1,25 @@
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// ---------- 1. Register services ----------
 
 builder.Services.AddControllers();
 
-builder.Services.AddOpenApi();
+// Swagger UI (page at /swagger to test endpoints in the browser)
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if ( app.Environment.IsDevelopment())
+// ---------- 2. Request pipeline ----------
+
+if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.UseSwagger();
+    app.UseSwaggerUI();
 }
 
 app.UseHttpsRedirection();
-
 app.UseAuthorization();
-
 app.MapControllers();
 
 app.Run();
