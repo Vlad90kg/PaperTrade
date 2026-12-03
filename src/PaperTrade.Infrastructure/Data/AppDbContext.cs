@@ -1,12 +1,13 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using PaperTrade.Core.Entities;
+using PaperTrade.Core.Interfaces;
 using PaperTrade.Infrastructure.Identity;
 
 namespace PaperTrade.Infrastructure.Data;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options)
-    : IdentityDbContext<AppUser>(options)     
+    : IdentityDbContext<AppUser>(options), IUnitOfWork   
 {
     public DbSet<AssetType> AssetTypes => Set<AssetType>();
     public DbSet<Asset> Assets => Set<Asset>();
