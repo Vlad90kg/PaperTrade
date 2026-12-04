@@ -4,12 +4,13 @@ using Microsoft.Extensions.Caching.Memory;
 using PaperTrade.Core.Interfaces;
 using PaperTrade.Infrastructure.Repositories;
 using PaperTrade.Core.Services;
-
+using System.Text.Json.Serialization;
 var builder = WebApplication.CreateBuilder(args);
 
 // ---------- 1. Register services ----------
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
 builder.Services.AddScoped<IAssetRepository, EfAssetRepository>();
 builder.Services.AddScoped<IPortfolioRepository, EfPortfolioRepository>();
