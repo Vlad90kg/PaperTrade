@@ -95,7 +95,9 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var sp = scope.ServiceProvider;
-    await DataSeeder.SeedPricesAsync(sp.GetRequiredService<AppDbContext>());
+    var db = sp.GetRequiredService<AppDbContext>();
+    await db.Database.MigrateAsync();
+    await DataSeeder.SeedPricesAsync(db);
     await IdentitySeeder.SeedAsync(
         sp.GetRequiredService<UserManager<AppUser>>(),
         sp.GetRequiredService<RoleManager<IdentityRole>>(),
