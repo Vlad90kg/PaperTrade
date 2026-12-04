@@ -1,23 +1,48 @@
+using Microsoft.EntityFrameworkCore;
+using PaperTrade.Infrastructure.Data;
+using Microsoft.Extensions.Caching.Memory;
+using PaperTrade.Core.Interfaces;
+using PaperTrade.Infrastructure.Repositories;
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// ---------- 1. Register services ----------
 
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.Services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
+builder.Services.AddScoped<IAssetRepository, EfAssetRepository>();
+builder.Services.AddScoped<IPortfolioRepository, EfPortfolioRepository>();
+builder.Services.AddScoped<ITradeRepository, EfTradeRepository>();
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<EfPriceRepository>();
+builder.Services.AddScoped<IPriceRepository>(sp =>
+    new CachedPriceRepository(
+        sp.GetRequiredService<EfPriceRepository>(),
+        sp.GetRequiredService<IMemoryCache>()));
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+
+// Swagger UI (page at /swagger to test endpoints in the browser)
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if ( app.Environment.IsDevelopment())
+using (var scope = app.Services.CreateScope())
 {
-    app.MapOpenApi();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await DataSeeder.SeedPricesAsync(db);
+}
+
+// ---------- 2. Request pipeline ----------
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
 }
 
 app.UseHttpsRedirection();
-
 app.UseAuthorization();
-
 app.MapControllers();
 
 app.Run();
