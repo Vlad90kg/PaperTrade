@@ -3,6 +3,8 @@ using PaperTrade.Infrastructure.Data;
 using Microsoft.Extensions.Caching.Memory;
 using PaperTrade.Core.Interfaces;
 using PaperTrade.Infrastructure.Repositories;
+using PaperTrade.Core.Services;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // ---------- 1. Register services ----------
@@ -20,7 +22,10 @@ builder.Services.AddScoped<IPriceRepository>(sp =>
         sp.GetRequiredService<IMemoryCache>()));
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
-
+// Services (business rules)
+builder.Services.AddScoped<AssetService>();
+builder.Services.AddScoped<PortfolioService>();
+builder.Services.AddScoped<TradingService>();
 // Swagger UI (page at /swagger to test endpoints in the browser)
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
