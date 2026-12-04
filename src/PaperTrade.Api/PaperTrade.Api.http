@@ -1,6 +1,134 @@
-@PaperTrade.Api_HostAddress = http://localhost:5195
+### PaperTrade API - use case tests 
 
-GET {{PaperTrade.Api_HostAddress}}/weatherforecast/
-Accept: application/json
 
-###
+@baseUrl = https://papertrade-api.bravecliff-c9831110.polandcentral.azurecontainerapps.io
+
+### UC1 Register a user -> 201 (400 if the email already exists)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{ "email": "demo@papertrade.test", "password": "Demo12345" }
+
+### UC2 Login -> 200, token saved
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "demo@papertrade.test", "password": "Demo12345" }
+
+> {%
+    client.global.set("token", response.body.token);
+    client.test("Login returns 200", function () { client.assert(response.status === 200); });
+%}
+
+### UC2 Wrong password -> 401
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "demo@papertrade.test", "password": "Wrong12345" }
+
+> {% client.test("Wrong password returns 401", function () { client.assert(response.status === 401); }); %}
+
+### UC3 List assets (public) -> 200
+GET {{baseUrl}}/api/assets
+
+### UC3 Filter futures -> 200
+GET {{baseUrl}}/api/assets?type=future
+
+### UC3 Price history of Brent -> 200
+GET {{baseUrl}}/api/assets/4/prices
+
+### UC3 Unknown asset -> 404
+GET {{baseUrl}}/api/assets/999
+
+> {% client.test("Unknown asset returns 404", function () { client.assert(response.status === 404); }); %}
+
+### UC4 Normal user creates an asset -> 403
+POST {{baseUrl}}/api/assets
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "symbol": "TSLA", "name": "Tesla", "assetTypeId": 1, "multiplier": 1, "marginPercent": 1 }
+
+> {% client.test("User cannot create asset (403)", function () { client.assert(response.status === 403); }); %}
+
+### UC5 No token -> 401
+GET {{baseUrl}}/api/portfolios
+
+> {% client.test("No token returns 401", function () { client.assert(response.status === 401); }); %}
+
+### UC5 Create portfolio -> 201, id saved
+POST {{baseUrl}}/api/portfolios
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Demo portfolio", "startingCash": 100000 }
+
+> {%
+    client.global.set("portfolioId", response.body.id);
+    client.test("Portfolio created (201)", function () { client.assert(response.status === 201); });
+%}
+
+### UC5 Rename portfolio -> 200
+PUT {{baseUrl}}/api/portfolios/{{portfolioId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Demo portfolio (renamed)" }
+
+### UC6 Open trade: buy 1 Brent future -> 201, id saved
+POST {{baseUrl}}/api/portfolios/{{portfolioId}}/trades
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "assetId": 4, "direction": "Buy", "quantity": 1 }
+
+> {%
+    client.global.set("tradeId", response.body.id);
+    client.test("Trade opened (201)", function () { client.assert(response.status === 201); });
+%}
+
+### UC6 Not enough cash -> 400
+POST {{baseUrl}}/api/portfolios/{{portfolioId}}/trades
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "assetId": 4, "direction": "Buy", "quantity": 1000 }
+
+> {% client.test("Not enough cash returns 400", function () { client.assert(response.status === 400); }); %}
+
+### UC9 Portfolio value (cash, open positions, P&L, return %) -> 200
+GET {{baseUrl}}/api/portfolios/{{portfolioId}}
+Authorization: Bearer {{token}}
+
+### UC7 Close trade -> 200 with realised P&L
+PUT {{baseUrl}}/api/trades/{{tradeId}}/close
+Authorization: Bearer {{token}}
+
+> {% client.test("Trade closed (200)", function () { client.assert(response.status === 200); }); %}
+
+### UC7 Close the same trade again -> 409
+PUT {{baseUrl}}/api/trades/{{tradeId}}/close
+Authorization: Bearer {{token}}
+
+> {% client.test("Second close returns 409", function () { client.assert(response.status === 409); }); %}
+
+### UC8 Open a short trade on gold, then cancel it -> 201
+POST {{baseUrl}}/api/portfolios/{{portfolioId}}/trades
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "assetId": 5, "direction": "Sell", "quantity": 1 }
+
+> {% client.global.set("tradeToCancel", response.body.id); %}
+
+### UC8 Cancel open trade -> 204 (cash refunded)
+DELETE {{baseUrl}}/api/trades/{{tradeToCancel}}
+Authorization: Bearer {{token}}
+
+> {% client.test("Open trade cancelled (204)", function () { client.assert(response.status === 204); }); %}
+
+### UC8 Cancel a closed trade -> 409
+DELETE {{baseUrl}}/api/trades/{{tradeId}}
+Authorization: Bearer {{token}}
+
+> {% client.test("Closed trade cannot be deleted (409)", function () { client.assert(response.status === 409); }); %}
